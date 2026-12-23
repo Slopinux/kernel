@@ -5,10 +5,12 @@ The configuration and build scripts of a Linux kernel for the
 downloads the release from kernel.org that `kernel.lock` pins, checks its SHA-256 and builds it
 without any patch.
 
-**This is a trial.** The images do not use this kernel by default yet, nothing is released, and
-the owners have not decided which kernel version Slopinux will ship
-([D-256](https://github.com/Slopinux/slopinux/pull/517)). It has run only in QEMU, not on real
-hardware.
+The owners chose mainline Linux 7.4 for the images on 2026-12-23
+([D-257](https://github.com/Slopinux/slopinux/blob/main/docs/DECISIONS.md)). **The images do not use
+this kernel yet:** nothing is released here. It has run only in QEMU, not on real hardware.
+
+7.4 is not a longterm release. When kernel.org ends the fixes for it, this repository has to move
+to a newer version.
 
 ## What is in it
 
