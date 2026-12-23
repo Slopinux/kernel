@@ -22,7 +22,10 @@ SOURCE   := $(CURDIR)/build/source
 OUT      := $(CURDIR)/build/out
 MODULES  := build/install/lib/modules/$(RELEASE)
 NAME     := slopinux-kernel-$(VERSION)-$(REVISION)
-KERNEL   := $(MAKE) -s -C $(SOURCE) O=$(OUT) ARCH=x86_64
+# The kernel's configuration notes the versions of rustc and pahole, which this kernel does not
+# use. Under these names it finds neither, so the configuration is the same on every machine.
+ABSENT   := RUSTC=no-rustc PAHOLE=no-pahole
+KERNEL   := $(MAKE) -s -C $(SOURCE) O=$(OUT) ARCH=x86_64 $(ABSENT)
 TIMEOUT  ?= 120
 CC       ?= gcc
 
@@ -42,7 +45,7 @@ build/source.stamp: kernel.lock
 	@touch $@
 
 build/config.stamp: build/source.stamp slopinux.config configure.sh
-	@./configure.sh $(SOURCE) $(OUT)
+	@./configure.sh $(SOURCE) $(OUT) $(ABSENT)
 	@touch $@
 
 $(MODULES)/vmlinuz: build/config.stamp Makefile
