@@ -1,0 +1,73 @@
+# Builds the kernel, boots it in QEMU and keeps the release files for two weeks. This workflow
+# reads no secret, holds no key and publishes nothing.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The same snapshot as Slopinux/slopinux: it decides the compiler.
+  ARCH_SNAPSHOT: "2026/12/05"
+  LANG: C.UTF-8
+
+jobs:
+  build:
+    name: build, check and release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container:
+      image: archlinux:base-20261129.0.632636
+      options: --init --device /dev/kvm
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the build host tools
+        run: |
+          set -euo pipefail
+          echo "Server = https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch" \
+              > /etc/pacman.d/mirrorlist
+          # The archive is slow at times, so try again after a pause.
+          install() {
+              local pause
+              for pause in 15 30 60 120 0; do
+                  pacman "$@" --noconfirm --needed && return
+                  sleep "$pause"
+              done
+              return 1
+          }
+          pacman-key --init
+          # -uu also downgrades: every package ends up at the snapshot's version.
+          install -Syy archlinux-keyring
+          install -Suu gcc binutils make flex bison bc perl python libelf openssl xz curl git \
+              diffutils grep sed gawk findutils coreutils qemu-system-x86 qemu-system-x86-firmware
+          pacman -Q gcc binutils
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: make
+        run: make -j"$(nproc)"
+
+      - name: make check
+        run: make check
+
+      - name: make release
+        run: make release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: build/release/slopinux-kernel-*
+          retention-days: 14
+          if-no-files-found: error
