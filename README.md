@@ -6,8 +6,10 @@ downloads the release from kernel.org that `kernel.lock` pins, checks its SHA-25
 without any patch.
 
 The owners chose mainline Linux 7.4 for the images on 2026-12-23
-([D-257](https://github.com/Slopinux/slopinux/blob/main/docs/DECISIONS.md)). **The images do not use
-this kernel yet:** nothing is released here. It has run only in QEMU, not on real hardware.
+([D-257](https://github.com/Slopinux/slopinux/blob/main/docs/DECISIONS.md)). The images take the release
+that `scripts/kernel.lock` in `Slopinux/slopinux` pins (D-283); the first one is
+[v7.4-1](https://github.com/Slopinux/kernel/releases/tag/v7.4-1). It has run only in QEMU, not on real
+hardware.
 
 7.4 is not a longterm release. When kernel.org ends the fixes for it, this repository has to move
 to a newer version.
@@ -47,6 +49,11 @@ To run the tests of Slopinux with it, in a checkout of `Slopinux/slopinux`:
 2. Write its SHA-256 and address into `kernel.lock`, and set `VERSION`, `RELEASE`, `REVISION`
    and the date in `Makefile`.
 3. Delete `build/`, run `make check`, then the tests of `Slopinux/slopinux` as above.
+4. After the merge, an owner publishes what `make release` wrote, on the page of the tag
+   `vVERSION-REVISION`: the kernel's archive, its SHA-256 and the source archive. The file must be the
+   one that CI made for the commit of the tag.
+5. A pull request in `Slopinux/slopinux` writes the SHA-256 and the address of the kernel's archive into
+   `scripts/kernel.lock`.
 
 ## Licence
 
