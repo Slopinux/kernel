@@ -5,6 +5,7 @@
 #define SYS_write 1
 #define SYS_open 2
 #define SYS_close 3
+#define SYS_nanosleep 35
 #define SYS_mount 165
 #define SYS_reboot 169
 #define SYS_unshare 272
@@ -130,6 +131,30 @@ static int same(const char *a, const char *b)
     return *a == *b;
 }
 
+/* The kernel looks for USB devices and SCSI disks while /init runs already. */
+static int appears(const char *path)
+{
+    static const long pause[2] = {0, 100000000};
+
+    for (int tries = 0; tries < 100 && !exists(path); tries++)
+        call(SYS_nanosleep, (long)pause, 0, 0, 0, 0);
+    return exists(path);
+}
+
+/* The machine with the cards and controllers of other programs: a driver for each of them. */
+static void cards(void)
+{
+    static const char *const drivers[] = {"vmxnet3", "pcnet32", "8139cp", "ne2k-pci", "tulip", "e1000", "e1000e"};
+    static char path[] = "/sys/class/net/eth0";
+
+    for (unsigned long i = 0; i < sizeof drivers / sizeof *drivers; i++) {
+        path[sizeof path - 2] = (char)('0' + i);
+        check(drivers[i], exists(path));
+    }
+    check("the USB network card", appears("/sys/class/net/usb0"));
+    check("the disks of VMware: pvscsi and mptsas", appears("/sys/block/sda") && appears("/sys/block/sdb"));
+}
+
 /* Called by _start with an aligned stack. */
 __attribute__((noreturn, used)) static void start(void)
 {
@@ -138,6 +163,10 @@ __attribute__((noreturn, used)) static void start(void)
     check("/dev is a devtmpfs", mounted("devtmpfs", "/dev"));
     check("/proc", mounted("proc", "/proc"));
     check("/sys", mounted("sysfs", "/sys"));
+    if (read_file("/proc/cmdline") > 6 && same(text + length(text) - 6, "cards\n")) {
+        cards();
+        goto end;
+    }
     check("the virtio disk", exists("/dev/vda"));
     check("a screen: /dev/fb0 and /dev/dri/card0", exists("/dev/fb0") && exists("/dev/dri/card0"));
     check("keyboard and mouse: /dev/input/event1", exists("/dev/input/event1"));
@@ -168,6 +197,7 @@ __attribute__((noreturn, used)) static void start(void)
           call(SYS_prctl, PR_SET_SECCOMP, SECCOMP_MODE_FILTER, 0, 0, 0) == -EFAULT);
     check("Landlock", call(SYS_landlock_create_ruleset, 0, 0, LANDLOCK_CREATE_RULESET_VERSION, 0, 0) > 0);
 
+end:
     print(failures ? "kernel-test: FAIL\n" : "kernel-test: PASS\n");
     call(SYS_reboot, 0xfee1deadL, 672274793L, 0x4321fedcL, 0, 0);
     for (;;)

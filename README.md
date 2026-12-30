@@ -21,13 +21,16 @@ to a newer version.
 the images need no kernel modules. An option of `slopinux.config` that has no effect stops the
 build.
 
+It has the disks and network cards of ordinary PCs, and those that QEMU, VirtualBox, VMware and Hyper-V give to their
+machines. Hyper-V could not be tested: QEMU cannot imitate it.
+
 Not included: Wi-Fi, sound, and the drivers of AMD and NVIDIA graphics cards. Such a card shows
 only the picture that the firmware set up.
 
 ## Build and test
 
     make -j8          # build/install/lib/modules/7.4.0-slopinux/vmlinuz
-    make check        # boots it in QEMU with tests/init.c as the only program
+    make check        # boots it in two QEMU machines with tests/init.c as the only program
     make release      # build/release/, for an owner to check and publish
 
 This needs GCC, binutils, make, flex, bison, bc, perl, Python, the headers of libelf and
